@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>서울둘레길 트래커</title>
+<style>
+:root{
+  --bg:#f5f3ec; --card:#fff; --ink:#26332b; --sub:#7d8a80; --line:#e6e2d6;
+  --green:#2f6b4f; --green-l:#e2efe7; --orange:#e8734a; --blue:#7fb3c8;
+  --lvl1:#6a9955; --lvl2:#d99a3d; --lvl3:#c75146;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;background:var(--bg);color:var(--ink);padding:22px;}
+.wrap{max-width:1080px;margin:0 auto;}
+header{margin-bottom:18px;}
+h1{font-size:26px;font-weight:800;}
+h1 span{color:var(--green);}
+.sub{color:var(--sub);font-size:13px;margin-top:4px;}
+.stats{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-width:140px;}
+.stat .n{font-size:22px;font-weight:800;color:var(--green);}
+.stat .l{font-size:12px;color:var(--sub);margin-top:2px;}
+.pbar{height:10px;background:#e8e4d8;border-radius:5px;overflow:hidden;margin-top:14px;}
+.pbar div{height:100%;background:linear-gradient(90deg,var(--green),#5a9e7c);border-radius:5px;transition:width .4s;}
+.cols{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:18px;}
+@media(max-width:860px){.cols{grid-template-columns:1fr;}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.card h2{font-size:15px;font-weight:700;margin-bottom:10px;}
+.map-wrap{position:relative;}
+.map-wrap img{width:100%;display:block;border-radius:12px;}
+#mapOv{position:absolute;inset:0;width:100%;height:100%;}
+#mapOffline{display:none;padding:40px 10px;color:var(--sub);font-size:13px;text-align:center;line-height:1.8;background:#f4f6ee;border-radius:12px;}
+.stamp text{text-anchor:middle;fill:#c0392b;pointer-events:none;font-weight:800;font-family:inherit;}
+.stamp .s-ring{fill:rgba(255,253,248,.85);stroke:#c0392b;stroke-width:3.5;}
+.stamp .s-ring2{fill:none;stroke:#c0392b;stroke-width:1.4;stroke-dasharray:4 3;}
+.hit{fill:rgba(0,0,0,0);cursor:pointer;}
+.hit:hover{fill:rgba(232,115,74,.15);}
+.sel-ring{fill:none;stroke:var(--orange);stroke-width:4;stroke-dasharray:7 5;pointer-events:none;}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:8px;}
+.legend i{display:inline-block;width:18px;height:5px;border-radius:3px;vertical-align:middle;margin-right:4px;}
+/* detail */
+#detail .empty-msg{color:var(--sub);font-size:14px;padding:30px 0;text-align:center;}
+.d-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.d-no{background:var(--green);color:#fff;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;}
+.d-name{font-size:19px;font-weight:800;}
+.d-theme{color:var(--sub);font-size:13px;width:100%;}
+.d-meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+.chip{background:#f1eee4;border-radius:20px;padding:4px 12px;font-size:12px;color:#5d5a4e;}
+.chip.lv1{background:#eaf3e4;color:var(--lvl1);} .chip.lv2{background:#faf0dd;color:#a8730f;} .chip.lv3{background:#f9e6e3;color:var(--lvl3);}
+.frm{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;}
+.frm label{font-size:13px;font-weight:700;display:block;margin:10px 0 5px;}
+.frm input[type=date],.frm textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:14px;font-family:inherit;background:#fbfaf6;}
+.frm textarea{min-height:76px;resize:vertical;}
+.done-toggle{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;cursor:pointer;margin-top:4px;}
+.done-toggle input{width:19px;height:19px;accent-color:var(--green);cursor:pointer;}
+button{border:none;border-radius:9px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+button:hover{opacity:.85;}
+.btn-save{background:var(--green);color:#fff;margin-top:14px;width:100%;}
+.btn-ghost{background:#f1eee4;color:#5d5a4e;font-size:12px;padding:7px 12px;}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:8px;}
+.ph{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:1;background:#eee;}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;}
+.ph .x{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:20px;height:20px;font-size:12px;line-height:20px;text-align:center;cursor:pointer;padding:0;}
+.upl{margin-top:8px;}
+.upl input{display:none;}
+.upl-btn{display:inline-block;background:var(--green-l);color:var(--green);border-radius:9px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;}
+/* course list */
+.list{margin-top:16px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px;}
+.cc{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px;cursor:pointer;transition:border .15s, transform .15s;}
+.cc:hover{border-color:var(--green);transform:translateY(-1px);}
+.cc.done{background:var(--green-l);border-color:#bcd8c9;}
+.cc .top{display:flex;align-items:center;gap:7px;}
+.cc .no{font-size:12px;font-weight:800;color:var(--green);background:#eef4ef;border-radius:6px;padding:1px 7px;}
+.cc.done .no{background:var(--green);color:#fff;}
+.cc .nm{font-weight:800;font-size:14px;flex:1;}
+.cc .ck{color:var(--green);font-weight:800;}
+.cc .rt{font-size:11px;color:var(--sub);margin-top:5px;line-height:1.5;}
+.cc .dt{font-size:11px;color:var(--green);font-weight:700;margin-top:3px;}
+.tools{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;}
+footer{margin-top:18px;text-align:center;color:#c2bba9;font-size:12px;line-height:1.7;}
+/* lightbox */
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out;}
+#lb img{max-width:92vw;max-height:92vh;border-radius:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>서울<span>둘레길</span> 트래커 🥾</h1>
+    <div class="sub">서울둘레길 2.0 · 21코스 · 총 156.5km — 우리 부부의 완주 기록</div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="stCnt">0 / 21</div><div class="l">완료한 코스</div></div>
+      <div class="stat"><div class="n" id="stKm">0 km</div><div class="l">걸은 거리 (156.5km 중)</div></div>
+      <div class="stat"><div class="n" id="stPct">0%</div><div class="l">완주율</div></div>
+      <div class="stat"><div class="n" id="stPh">0장</div><div class="l">추억 사진</div></div>
+    </div>
+    <div class="pbar"><div id="pbarFill" style="width:0%"></div></div>
+  </header>
+
+  <div class="cols">
+    <section class="card">
+      <h2>🗺️ 코스 지도 <span style="font-weight:400;color:var(--sub);font-size:12px">— 코스 번호를 클릭해 보세요</span></h2>
+      <div class="map-wrap">
+        <img id="mapImg" src="https://gil.seoul.go.kr/resource/www/images/content/sub03/map.png" alt="서울둘레길 21코스 안내도" onerror="this.style.display='none';document.getElementById('mapOffline').style.display='block';">
+        <svg id="mapOv" viewBox="0 0 915 756" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="mapOffline">지도 이미지를 불러오지 못했어요.<br>인터넷 연결 후 새로고침 해주세요. (기록과 사진은 그대로 있어요)</div>
+      </div>
+      <div class="legend">
+        <span style="color:#c0392b;font-weight:700">◉ 완주 스탬프(날짜)</span>
+        <span><i style="background:var(--orange)"></i>선택됨</span>
+      </div>
+    </section>
+
+    <section class="card" id="detail">
+      <div class="empty-msg">지도나 아래 목록에서 코스를 선택하면<br>기록을 남길 수 있어요 ✍️</div>
+    </section>
+  </div>
+
+  <section class="list">
+    <h2 style="font-size:16px;">전체 코스</h2>
+    <div class="grid" id="courseGrid"></div>
+  </section>
+
+  <div class="tools">
+    <button class="btn-ghost" onclick="exportData()">📤 기록 내보내기(백업)</button>
+    <label class="btn-ghost" style="cursor:pointer">📥 기록 불러오기<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label>
+  </div>
+
+  <footer>
+    기록과 사진은 이 브라우저에 자동 저장됩니다 · 다른 기기와 공유하려면 '기록 내보내기'로 백업 파일을 전달하세요<br>
+    코스 정보·안내도 이미지: 서울둘레길 공식 누리집 (gil.seoul.go.kr) — 안내도는 인터넷 연결 시 표시됩니다
+  </footer>
+</div>
+
+<div id="lb" onclick="this.style.display='none'"><img id="lbImg"></div>
+
+<script>
+// ───── 코스 데이터 (서울둘레길 2.0 공식, 총 156.5km) ─────
+const COURSES=[
+ {no:1, name:'수락산',      theme:'속세를 떠나지 않은 옛사람의 길',   from:'도봉산역',           to:'당고개공원 갈림길',     km:6.3,  lvl:'상급'},
+ {no:2, name:'덕릉고개',    theme:'도시와 자연을 잇는 생태길',        from:'당고개공원 갈림길',   to:'상계동 나들이철쭉동산', km:5.4,  lvl:'상급'},
+ {no:3, name:'불암산',      theme:'하늘을 품은 포근한 숲길',          from:'상계동 나들이철쭉동산',to:'화랑대역',             km:6.9,  lvl:'중급'},
+ {no:4, name:'망우·용마산', theme:'도시를 벗어나 만나는 길',          from:'화랑대역',           to:'깔딱고개 쉼터',         km:7.7,  lvl:'초급'},
+ {no:5, name:'아차산',      theme:'사람과 역사를 잇는 길',            from:'깔딱고개 쉼터',       to:'광나루역',             km:4.6,  lvl:'중급'},
+ {no:6, name:'고덕산',      theme:'한강을 따라 펼쳐지는 역사길',      from:'광나루역',           to:'명일근린공원',          km:9.3,  lvl:'초급'},
+ {no:7, name:'일자산',      theme:'도심 속에서 만나는 작은 숲길',     from:'명일근린공원',        to:'오금1교',              km:7.7,  lvl:'초급'},
+ {no:8, name:'장지·탄천',   theme:'자연생태가 복원된 도시 하천길',    from:'오금1교',            to:'수서역',               km:8.6,  lvl:'초급'},
+ {no:9, name:'대모·구룡산', theme:'자연생태 유람길',                  from:'수서역',             to:'매헌시민의숲',          km:10.7, lvl:'상급'},
+ {no:10,name:'우면산',      theme:'산속에서 보는 서울길',             from:'매헌시민의숲',        to:'사당역 갈림길',         km:7.6,  lvl:'중급'},
+ {no:11,name:'관악산',      theme:'민속신앙과 불교가 만나는 길',      from:'사당역 갈림길',       to:'관악산공원 입구',       km:5.7,  lvl:'중급'},
+ {no:12,name:'호암산',      theme:'설화와 풍수와 역사를 담은 길',     from:'관악산공원 입구',     to:'석수역',               km:7.3,  lvl:'중급'},
+ {no:13,name:'안양천 상류', theme:'기찻길 따라 걷는 벚꽃길',          from:'석수역',             to:'구일역',               km:8.0,  lvl:'초급'},
+ {no:14,name:'안양천 하류', theme:'안양천 옛 추억길',                 from:'구일역',             to:'가양역',               km:10.2, lvl:'초급'},
+ {no:15,name:'노을·하늘공원',theme:'복원된 자연길',                   from:'가양대교 남단',       to:'증산역',               km:7.7,  lvl:'초급'},
+ {no:16,name:'봉산·앵봉산', theme:'능선 따라 고즈넉함을 느끼는 산길', from:'증산역',             to:'구파발역',             km:9.1,  lvl:'상급'},
+ {no:17,name:'북한산 은평', theme:'하늘과 맞닿은 길',                 from:'구파발역',           to:'북한산생태공원',        km:5.9,  lvl:'중급'},
+ {no:18,name:'북한산 종로', theme:'계곡과 산이 만난 도심길',          from:'북한산생태공원',      to:'형제봉 입구',           km:7.4,  lvl:'중급'},
+ {no:19,name:'북한산 성북', theme:'사색에 잠겨 걷는 호젓한 숲길',     from:'형제봉 입구',         to:'화계사 입구',           km:6.0,  lvl:'중급'},
+ {no:20,name:'북한산 강북', theme:'묘지 앞에 나를 생각하는 길',       from:'화계사 입구',         to:'북한산우이역',          km:7.1,  lvl:'중급'},
+ {no:21,name:'북한산 도봉', theme:'깊은 역사의 울림이 있는 길',       from:'북한산우이역',        to:'도봉산역',             km:7.3,  lvl:'중급'}
+];
+const TOTAL_KM=156.5;
+// 실제 경로 (OpenStreetMap 서울둘레길 릴레이션, 델타 인코딩: "경도,위도;Δ경도,Δ위도;…" ×1e-5)
+const ROUTES={
+1:"12704735,3768947;132,7;19,-107;50,-16;121,-202;414,261;166,23;36,49;181,19;69,-78;-33,-255;-99,-69;74,-256;-42,-69;68,-158;-38,-50;24,-46;111,-6;83,-98;-39,-242;46,-19;-1,-38;83,41;22,-33;-16,-92;165,-210;-56,-104;29,-64;-63,-22;135,-152;309,-37;60,65;12,244;88,-17;45,61;108,35;205,8;82,-46;142,9;40,-48;13,-124;201,-42;93,-162;115,136",
+2:"12707889,3767043;135,19;104,-21;-25,-28;65,-86;134,-18;-12,-26;82,-38;-42,-104;19,-68;-149,-23;-31,-32;24,-87;-42,-68;28,-297;63,-19;37,-96;-22,-157",
+3:"12708257,3765894;78,-275;62,-47;-68,-103;215,-294;265,-128;29,-202;58,-64;-22,-186;202,-87;120,-180;-65,-72;25,-41;-54,-171;-48,-31;19,-36;-71,-91;58,-160;-83,-146;65,-72;-30,-75;-100,-24;-30,-367;-142,-101;-56,-124;-166,-17;235,-646;-247,-98",
+4:"12708506,3762056;17,-32;215,3;497,-208;269,-133;141,-133;102,5;-78,-32;-96,27;24,-53;277,-89;135,-98;632,-187;557,-312;-34,-10;-42,66;43,57;-409,128;-184,-211;-4,-179;46,-91;176,46;54,-59;150,25;3,-126;-40,-21;184,-110;38,-72;-49,-43;11,-113;-137,-50;-151,6;-2,-25;213,-14;62,-139;158,-33;134,41;77,-119;-91,-27;-35,-85;-284,-139;-230,-489;-156,-168;-14,-62;50,-34;18,-120;-40,-143;-155,-153;-221,-78;-67,-111;-3,-185;63,-19;-23,-83",
+5:"12710307,3757872;-96,-99;-103,-208;19,-77;-40,-147;113,-100;111,-10;84,-79;-106,-396;34,-76;-86,-158;-61,-194;18,-54;-64,-140;25,-183;159,-86;65,-85;-87,-104;-21,-80;-146,-91;-42,-142;-116,-84;27,-79;106,-118;14,-148;114,-125;-27,-45;40,-174;127,-40",
+6:"12710368,3754550;112,-30;146,134;184,-26;1110,-341;-133,-109;-32,6;113,136;106,222;341,876;137,-37;10,24;24,-32;44,97;379,16;194,486;153,223;38,179;253,175;284,116;321,-3;52,-123;48,-8;98,9;65,63;43,-13;56,-38;9,-123;122,-77;327,111;166,-85;187,1;180,-112;236,62;12,-92;39,20;96,-67;58,2;8,-75;58,-56;-261,-279;24,-65;97,-74;-13,-66;-179,-24;6,-29",
+7:"12715686,3755524;213,-52;100,-104;-1,-86;-104,-98;32,-59;-63,-127;19,-35;41,-6;66,-86;123,-28;108,68;178,-95;199,-55;93,-207;0,-143;-78,-31;193,-168;-172,9;-169,-107;-183,-219;37,-135;-200,-144;-85,-82;-25,-77;-136,-111;-104,-17;-189,-144;-217,-38;-44,-230;-354,-324;-9,-85;-160,-270;-162,-34;-28,44;-177,-521;-50,-2;-30,-42;-167,-439;-359,-8;-130,-60;-136,62",
+8:"12713485,3751325;115,-273;77,-843;43,-55;499,-236;-208,-378;-50,30;-28,-28;-196,-432;-132,-187;-45,-134;24,-98;-57,-84;18,-83;-155,-199;-239,-39;-24,-29;-43,-247;24,12;215,-183;-20,-21;-261,-142;-183,-48;-286,8;-494,81;-361,123;-824,1069;-172,-57;-47,28;6,-52;-26,41;-481,-162;55,-45",
+9:"12710229,3748662;-2,-41;-97,-55;48,-101;-50,-82;-182,-69;-173,-135;-2,-103;55,-66;-29,-109;-229,-11;-89,-52;-177,45;-132,-65;-221,10;-253,68;-243,-83;-43,-91;-130,-34;-92,49;-405,-22;-85,49;-147,-11;-167,100;-98,17;-42,-57;21,-245;80,-57;-49,-245;-71,-66;-183,12;-412,-147;-285,88;-115,-23;-157,105;-77,-44;-74,130;-147,-26;-119,70;-86,-41;-65,-95;-138,-41;82,-75;-31,-91;-270,-142;-44,-159;-213,-125;-19,-86;124,-136;-4,-83;-48,-73;79,-6;-39,-44;-61,25;30,-61;-52,19;-134,-114;-108,81;-461,65;-342,398;-25,156;-112,24;29,14;26,-38;-56,4;30,34;-17,131",
+10:"12703731,3746906;-45,94;-183,90;-23,42;-214,33;-184,210;-140,-79;-1,58;-48,48;-150,30;-600,281;-416,-86;-86,-114;-112,-67;-95,-147;-206,11;-76,78;15,30;-40,51;63,27;-1,67;109,89;-67,70;-455,-59;-190,-76;-152,-98;-70,-145;-80,-74;-47,-96;24,-102;-83,-55;-14,-84;38,-20;-75,-83;-311,98;-375,-35;-103,21;-68,66;-245,4;-79,92;-115,30;-12,145;-157,96;-96,44;-79,-78;-112,47;-150,-58;-44,94",
+11:"12698181,3747396;-246,-72;-138,-89;-69,-159;108,-159;-140,-174;-4,51;-145,36;-42,53;-79,-15;-35,41;-85,-19;-61,32;-55,-34;-84,18;-24,-55;-151,-31;16,-108;-36,-66;-45,2;-19,-39;-61,45;-65,-4;-81,-79;-160,-6;-55,28;26,163;-181,206;-178,-1;-174,226;-110,0;-48,67;-230,48;-36,-1;-141,-215;10,-83;-127,-9;-67,-137;-269,-168;-96,-32;-42,55;-47,1;-86,114",
+12:"12694629,3746827;55,-58;107,-267;6,-109;-163,-82;-28,-46;34,-23;-36,-38;-342,-200;-92,45;-73,-81;-119,-4;-104,41;-168,-46;-88,-71;-29,-68;-82,-15;-125,-141;-370,-91;-74,-110;-81,45;-99,-36;-27,-99;-128,-105;7,-36;-178,-123;-77,-9;14,-21;-142,-94;-37,-103;-124,-155;-204,-141;-62,-95;10,-67;-129,-168;-225,-69;-128,12;-23,-42;-84,-10;1,-30;-85,-35;-31,-115;-208,-147;-3,-83;88,-123;-6,-47;-190,-47;-27,-116;-44,-18;-371,13;-7,50;3,-23;-129,2",
+13:"12690212,3743428;-144,-15;34,282;-67,314;-761,1631;-355,505;-607,686;-535,684;-444,924;-175,645;-61,349;10,190",
+14:"12687039,3749632;340,1020;93,185;675,785;22,156;-81,589;44,150;138,142;387,141;132,88;288,409;36,136;-12,124;-338,663;-85,-29;-128,227;-246,278;-251,176;-220,350;-29,155;-2,-23;-232,84;25,-63;-795,225;-1400,500",
+15:"12685657,3756376;802,1064;85,-66;199,-52;298,-187;131,81;1646,-938;161,187;478,429;-23,103;-136,66;-7,81;217,7;216,-122;227,54;81,344;808,807",
+16:"12690840,3758234;-204,98;-61,85;-167,63;-97,-20;-41,61;-105,31;162,268;-328,138;-42,91;15,94;-70,121;157,169;140,78;-85,218;33,108;-23,168;-100,189;29,77;-24,45;143,30;31,68;-37,177;51,133;-21,231;-81,139;-17,188;76,116;14,192;116,133;29,225;72,39;-112,47;75,-13;350,159;9,80;-74,154;220,204;30,238;-43,92;-137,103;-71,203;266,219;138,59;24,137;73,-64;254,67;8,-93;52,-15;151,94;95,-10;1,-32;183,6",
+17:"12691897,3763622;3,-109;92,-3;63,-59;165,-43;142,-177;182,99;292,-137;105,-104;24,-157;316,-118;405,-24;44,65;42,-44;27,-68;-74,-109;-516,21;6,-62;66,-111;34,-159;31,16;26,-69;127,-13;13,-80;123,-34;54,-72;-21,-88;43,-80;-9,-146;-209,-119;5,-168;69,-16;41,-77;104,5;154,-56;88,17;13,-106;-44,-120;207,-17",
+18:"12694130,3761100;-1,-38;48,-27;-55,-70;14,-432;98,-49;218,-6;159,129;16,95;78,62;193,42;48,-42;71,8;46,56;74,-7;7,40;114,79;174,-37;129,59;27,-59;-20,-32;93,-13;13,42;110,-121;146,-83;69,130;36,-42;59,27;56,-51;70,42;3,47;105,126;2,57;-58,87;121,106;-17,53;89,58;-26,65;126,-5;51,64;167,-21;34,-132;54,-12;18,-115;56,-14;45,25;-5,90;74,28;-30,86;62,12;10,68;234,48;47,81;125,47;-14,73;276,37;40,-109;183,-50;-22,-199;125,5;118,-127;93,-44;136,69;85,113",
+19:"12698527,3761419;148,-52;155,19;-37,143;147,-24;110,81;379,-100;86,26;-49,119;118,63;-17,59;102,109;55,-39;547,-120;-38,142;9,121;146,-19;63,18;36,67;168,11;44,79;117,-34;120,53;62,110;-32,152;106,13;-52,111;22,19;-57,16;-9,69;-72,-6;-80,271;149,72;7,184;-114,44;-26,43;91,73",
+20:"12700931,3763312;-33,64;-55,13;-153,-6;-141,-96;-120,11;17,168;167,256;-8,81;54,66;80,29;9,64;-256,114;-23,39;35,60;-94,59;-117,37;-127,-52;-58,26;22,45;72,20;66,101;21,-28;49,15;41,75;-126,82;239,65;-37,65;-50,3;-1,76;-103,152;186,42;153,-15;143,80;214,-24;58,39;-19,40;153,80;-110,102;-36,80;-164,51;-76,107;-16,45;32,31;-65,98;-59,-1;-27,22;31,12;-5,40;-94,21;39,38;103,7;75,120;96,-39;93,50;-108,156;-136,27;-95,-38;33,77;84,87;207,107;113,-11;88,50",
+21:"12701192,3766397;43,-70;128,-24;183,-160;143,32;141,-28;69,79;110,30;249,-165;106,56;-8,26;40,-14;97,73;41,142;82,-10;-25,116;32,111;-29,57;83,100;150,79;-72,26;-68,83;5,117;-54,48;17,62;-89,140;75,40;205,-35;59,51;110,13;64,111;218,-103;-31,181;-133,161;-16,129;-75,46;-90,146;4,113;75,140;-36,196;250,30;163,82;173,30;60,-23;123,55;364,65;-16,76;312,22;25,39;286,79"
+};
+function decodeRoute(s){
+  const a=s.split(';').map(p=>p.split(',').map(Number));
+  let x=a[0][0],y=a[0][1];const out=[[y/1e5,x/1e5]];
+  for(let i=1;i<a.length;i++){x+=a[i][0];y+=a[i][1];out.push([y/1e5,x/1e5]);}
+  return out; // [위도,경도]
+}
+
+// ───── 저장소 ─────
+const KEY='seoulTrail_v1';
+let rec={};   // {no:{done,date,note}}
+try{const s=localStorage.getItem(KEY); if(s) rec=JSON.parse(s);}catch(e){}
+function saveRec(){try{localStorage.setItem(KEY,JSON.stringify(rec));}catch(e){}}
+
+// 사진: IndexedDB (localStorage 용량 한계 회피)
+let db;
+const dbReady=new Promise(res=>{
+  try{
+    const rq=indexedDB.open('seoulTrailPhotos',1);
+    rq.onupgradeneeded=e=>{e.target.result.createObjectStore('photos',{keyPath:'id'});};
+    rq.onsuccess=e=>{db=e.target.result;res();};
+    rq.onerror=()=>res();
+  }catch(e){res();}
+});
+function addPhotoDB(p){return new Promise(r=>{const t=db.transaction('photos','readwrite');t.objectStore('photos').put(p);t.oncomplete=r;});}
+function delPhotoDB(id){return new Promise(r=>{const t=db.transaction('photos','readwrite');t.objectStore('photos').delete(id);t.oncomplete=r;});}
+function allPhotos(){return new Promise(r=>{if(!db)return r([]);const q=db.transaction('photos').objectStore('photos').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([]);});}
+
+// ───── 유틸 ─────
+function esc(t){const d=document.createElement('div');d.textContent=t||'';return d.innerHTML;}
+function lvlCls(l){return l==='초급'?'lv1':l==='중급'?'lv2':'lv3';}
+
+// ───── 지도 (서울둘레길 공식 안내도 이미지 + 스탬프 오버레이) ─────
+// 공식 안내도(915×756) 위 코스 번호 배지의 픽셀 좌표
+const BADGE={1:[596,76],2:[692,63],3:[668,170],4:[698,272],5:[684,374],6:[774,409],7:[859,429],8:[747,569],9:[623,586],10:[503,576],11:[404,576],12:[338,635],13:[237,626],14:[241,446],15:[273,333],16:[313,265],17:[368,183],18:[409,235],19:[486,212],20:[490,153],21:[571,110]};
+let selected=null;
+function fmtStampDate(s){ if(!s)return''; const[y,m,d]=s.split('-'); return y.slice(2)+'.'+(+m)+'.'+(+d); }
+function drawMap(){
+  let h='';
+  // 선택 표시(맨 아래)
+  if(selected){const[x,y]=BADGE[selected];h+=`<circle class="sel-ring" cx="${x}" cy="${y}" r="28"/>`;}
+  // 완주 스탬프
+  for(let n=1;n<=21;n++){
+    const r=rec[n]||{};
+    if(!r.done)continue;
+    const[x,y]=BADGE[n];
+    const rot=((n*47)%21)-10; // 코스마다 살짝 다른 기울기
+    h+=`<g class="stamp" transform="translate(${x},${y}) rotate(${rot})">
+      <circle class="s-ring" r="36"/><circle class="s-ring2" r="28.5"/>
+      <text y="-13" style="font-size:11px">${n}코스</text>
+      <text y="7" style="font-size:17px">완 주</text>
+      <text y="22" style="font-size:11px">${fmtStampDate(r.date)}</text>
+    </g>`;
+  }
+  // 클릭 영역(맨 위)
+  for(let n=1;n<=21;n++){
+    const[x,y]=BADGE[n];
+    h+=`<circle class="hit" cx="${x}" cy="${y}" r="26" onclick="selectCourse(${n})"><title>${n}코스 ${esc(COURSES[n-1].name)} (${COURSES[n-1].km}km)</title></circle>`;
+  }
+  document.getElementById('mapOv').innerHTML=h;
+}
+function focusCourse(n){/* 이미지 지도는 이동 없음 */}
+
+// ───── 통계 ─────
+async function drawStats(){
+  const done=COURSES.filter(c=>rec[c.no]&&rec[c.no].done);
+  const km=done.reduce((s,c)=>s+c.km,0);
+  const pct=Math.round(km/TOTAL_KM*100);
+  document.getElementById('stCnt').textContent=done.length+' / 21';
+  document.getElementById('stKm').textContent=km.toFixed(1)+' km';
+  document.getElementById('stPct').textContent=pct+'%';
+  document.getElementById('pbarFill').style.width=pct+'%';
+  const ph=await allPhotos();
+  document.getElementById('stPh').textContent=ph.length+'장';
+}
+
+// ───── 코스 목록 ─────
+function drawGrid(){
+  document.getElementById('courseGrid').innerHTML=COURSES.map(c=>{
+    const r=rec[c.no]||{};
+    return `<div class="cc ${r.done?'done':''}" onclick="selectCourse(${c.no})">
+      <div class="top"><span class="no">${c.no}</span><span class="nm">${esc(c.name)}</span>${r.done?'<span class="ck">✓</span>':''}</div>
+      <div class="rt">${esc(c.from)} → ${esc(c.to)} · ${c.km}km · ${c.lvl}</div>
+      ${r.done&&r.date?`<div class="dt">🏁 ${r.date}</div>`:''}</div>`;
+  }).join('');
+}
+
+// ───── 상세 패널 ─────
+async function selectCourse(no){
+  selected=no;
+  const c=COURSES[no-1], r=rec[no]||{};
+  const d=document.getElementById('detail');
+  d.innerHTML=`
+    <div class="d-head"><span class="d-no">${c.no}코스</span><span class="d-name">${esc(c.name)}</span>
+      <div class="d-theme">"${esc(c.theme)}"</div></div>
+    <div class="d-meta">
+      <span class="chip">📍 ${esc(c.from)} → ${esc(c.to)}</span>
+      <span class="chip">📏 ${c.km}km</span>
+      <span class="chip ${lvlCls(c.lvl)}">⛰️ ${c.lvl}</span>
+    </div>
+    <div class="frm">
+      <label class="done-toggle"><input type="checkbox" id="fDone" ${r.done?'checked':''}> 완주했어요!</label>
+      <label>완주 날짜</label>
+      <input type="date" id="fDate" value="${r.date||new Date().toISOString().slice(0,10)}">
+      <label>기록 · 메모</label>
+      <textarea id="fNote" placeholder="함께 걸은 소감, 날씨, 맛집, 에피소드…">${esc(r.note)}</textarea>
+      <button class="btn-save" onclick="saveCourse(${no})">💾 기록 저장</button>
+      <label>📷 사진 (자동 압축 저장)</label>
+      <div class="photos" id="phGrid"></div>
+      <div class="upl"><label class="upl-btn">＋ 사진 추가<input type="file" accept="image/*" multiple onchange="uploadPhotos(this,${no})"></label></div>
+    </div>`;
+  drawMap();
+  focusCourse(no);
+  renderPhotos(no);
+}
+function saveCourse(no){
+  rec[no]={
+    done:document.getElementById('fDone').checked,
+    date:document.getElementById('fDate').value,
+    note:document.getElementById('fNote').value
+  };
+  saveRec(); drawMap(); drawGrid(); drawStats();
+  const b=document.querySelector('.btn-save'); b.textContent='✅ 저장됨!'; setTimeout(()=>b.textContent='💾 기록 저장',1200);
+}
+
+// ───── 사진 ─────
+async function renderPhotos(no){
+  await dbReady;
+  const g=document.getElementById('phGrid'); if(!g)return;
+  const ph=(await allPhotos()).filter(p=>p.course===no).sort((a,b)=>a.id-b.id);
+  g.innerHTML=ph.length?ph.map(p=>`<div class="ph"><img src="${p.data}" onclick="lightbox('${p.id}')" data-id="${p.id}">
+    <button class="x" onclick="removePhoto(${p.id},${no})">×</button></div>`).join('')
+    :'<div style="grid-column:1/-1;color:#c2bba9;font-size:12px;">아직 사진이 없어요</div>';
+  window._phCache=ph;
+}
+function lightbox(id){
+  const p=(window._phCache||[]).find(x=>String(x.id)===String(id)); if(!p)return;
+  document.getElementById('lbImg').src=p.data;
+  document.getElementById('lb').style.display='flex';
+}
+async function removePhoto(id,no){
+  if(!confirm('이 사진을 삭제할까요?'))return;
+  await delPhotoDB(id); renderPhotos(no); drawStats();
+}
+function compress(file){
+  return new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      const MAX=1100;
+      let w=img.width,h=img.height;
+      if(Math.max(w,h)>MAX){const k=MAX/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      res(cv.toDataURL('image/jpeg',0.78));
+      URL.revokeObjectURL(img.src);
+    };
+    img.src=URL.createObjectURL(file);
+  });
+}
+async function uploadPhotos(input,no){
+  await dbReady;
+  if(!db){alert('이 브라우저에서는 사진 저장이 지원되지 않아요.');return;}
+  const files=[...input.files]; input.value='';
+  for(const f of files){
+    const data=await compress(f);
+    await addPhotoDB({id:Date.now()+Math.random(),course:no,data,ts:new Date().toISOString()});
+  }
+  renderPhotos(no); drawStats();
+}
+
+// ───── 백업 / 복원 ─────
+async function exportData(){
+  await dbReady;
+  const photos=await allPhotos();
+  const blob=new Blob([JSON.stringify({app:'seoulTrail',ver:1,rec,photos})],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='서울둘레길_기록_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function importData(input){
+  const f=input.files[0]; input.value=''; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=async()=>{
+    try{
+      const d=JSON.parse(rd.result);
+      if(d.app!=='seoulTrail')throw 0;
+      if(!confirm('백업 파일의 기록을 불러올까요? (같은 코스는 백업 내용으로 덮어써요)'))return;
+      Object.assign(rec,d.rec||{}); saveRec();
+      await dbReady;
+      for(const p of (d.photos||[])) await addPhotoDB(p);
+      drawMap(); drawGrid(); drawStats();
+      if(selected)selectCourse(selected);
+      alert('불러오기 완료!');
+    }catch(e){alert('올바른 백업 파일이 아니에요.');}
+  };
+  rd.readAsText(f);
+}
+
+// ───── 시작 ─────
+drawMap(); drawGrid(); drawStats(); window.selectCourse=selectCourse;
+</script>
+</body>
+</html>
